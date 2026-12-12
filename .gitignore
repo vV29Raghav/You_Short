@@ -1,0 +1,33 @@
+
+# Environment
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# API keys and secrets
+.env
+.env.example
+
+# Chroma database
+chroma_db/
+
+# LangGraph checkpoints & app state
+checkpoints.sqlite
+checkpoints.sqlite-shm
+checkpoints.sqlite-wal
+app_state.sqlite
+app_state.sqlite-shm
+app_state.sqlite-wal
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
+*.log
+
+current_thread.txt
+
+# Practice scripts and demos (keep local only)
+demos/
