@@ -190,7 +190,9 @@ def _client_ip(request: Request) -> str:
     if os.getenv("TRUST_PROXY_HEADERS", "false").lower() == "true":
         forwarded = request.headers.get("x-forwarded-for")
         if forwarded:
-            return forwarded.split(",")[0].strip()
+            first_ip = forwarded.split(",")[0].strip()
+            if first_ip:
+                return first_ip
     return request.client.host if request.client else "unknown"
 
 
@@ -294,7 +296,7 @@ async def lifespan(app: FastAPI):
             task.cancel()
 
 
-app = FastAPI(title="YouTube Summarizer & RAG API", lifespan=lifespan)
+app = FastAPI(title="You_Short — YouTube Video Summarizer & RAG API", lifespan=lifespan)
 
 cors_origins = [
     origin.strip()

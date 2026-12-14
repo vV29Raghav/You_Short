@@ -7,7 +7,7 @@ __pycache__/
 
 # API keys and secrets
 .env
-.env.example
+
 
 # Chroma database
 chroma_db/
@@ -31,3 +31,8 @@ current_thread.txt
 
 # Practice scripts and demos (keep local only)
 demos/
+
+# Frontend dependencies & build artifacts
+frontend/node_modules/
+frontend/dist/
+frontend/.env

@@ -1,130 +1,85 @@
-# YouTube Summarizer & Intelligent Q&A
+# You_Short
 
-An AI-powered YouTube video summarization and question-answering application built using Python, LangChain, Gemini, ChromaDB, and LangGraph.
-
-The application extracts YouTube transcripts, generates concise summaries, and allows users to ask questions about video content using Retrieval-Augmented Generation (RAG).
+An AI-powered YouTube video summarizer and conversational RAG Q&A application built with Python, FastAPI, LangChain, LangGraph, Gemini, ChromaDB, SQLite, and React.
 
 ## Features
 
-- **YouTube Transcript Extraction:** Extracts transcript data from YouTube videos.
-- **AI Summarization:** Uses a Map-Reduce approach to summarize long transcripts.
-- **RAG-based Question Answering:** Retrieves relevant transcript chunks before generating answers.
-- **Vector Database:** Stores transcript embeddings in ChromaDB.
-- **Semantic Search:** Finds relevant content using embedding similarity.
-- **Conversation Memory:** Maintains conversation history for follow-up questions.
-- **Question Rewriting:** Converts follow-up questions into standalone questions.
-- **Source References:** Displays relevant transcript chunks with YouTube timestamps and links.
-- **LangGraph Workflow:** Manages the RAG pipeline through nodes and conditional routing.
-- **Retry Handling:** Retries selected failed workflow operations.
-- **Streaming Responses:** Displays generated answers progressively.
-- **Conversation Reset:** Supports starting a fresh conversation.
-
-## Technologies Used
-
-- Python
-- LangChain
-- LangGraph
-- Google Gemini API
-- ChromaDB
-- YouTube Transcript API
-- SQLite
-- Python-dotenv
-
-## Architecture
-
-1. Accept a YouTube URL.
-2. Extract the video's transcript.
-3. Split the transcript into manageable chunks.
-4. Generate a summary using Map-Reduce.
-5. Generate embeddings for transcript chunks.
-6. Store embeddings and metadata in ChromaDB.
-7. Accept a user question.
-8. Rewrite the question using conversation history.
-9. Retrieve relevant transcript chunks.
-10. Generate an answer using Gemini.
-11. Display the answer with source references and timestamps.
+- **YouTube Transcript Extraction:** Extracts transcripts with language fallback and translation support (`transcript.py`).
+- **AI Summarization:** Generates structured summaries using a Map-Reduce pipeline (`main.py`).
+- **RAG Question Answering:** Merges transcript snippets with timestamp metadata in ChromaDB and streams grounded answers (`rag.py`, `workflow.py`).
+- **Conversation Persistence & Reset:** Stores per-user conversation threads in SQLite (`checkpoints.sqlite`) with follow-up question rewriting and reset support.
+- **Production FastAPI Backend:** HMAC-SHA256 signed bearer tokens, per-user session/job isolation, SQLite rate limiting, SSE token streaming, and background jobs (`api.py`).
+- **Interactive React Frontend:** Video library with thumbnails, live indexing progress, streaming Q&A with clickable YouTube timestamp player, and Summary Studio (`frontend/`).
 
 ## Project Structure
 
 ```text
-Python-Build-APP/
+You_Short/
+├── api.py
 ├── main.py
+├── workflow.py
 ├── rag.py
 ├── transcript.py
-├── workflow.py
 ├── test_workflow.py
+├── tests/
+├── frontend/
 ├── requirements.txt
 ├── .env.example
 ├── .gitignore
 └── README.md
 ```
 
-## Setup Instructions
+## Setup & Run
 
-### 1. Clone the repository
-
-```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
-cd Python-Build-APP
-```
-
-### 2. Create a virtual environment
-
-```bash
-python -m venv venv
-```
-
-### 3. Activate the environment
-
-Windows PowerShell:
+### 1. Backend
 
 ```powershell
+python -m venv venv
 .\venv\Scripts\Activate.ps1
-```
-
-### 4. Install dependencies
-
-```bash
 pip install -r requirements.txt
 ```
 
-### 5. Configure environment variables
+Create a `.env` file from `.env.example` and set `GEMINI_API_KEY` (plus `API_AUTH_SECRET` for production).
 
-Create a `.env` file:
+Run the API server:
 
-```env
-GEMINI_API_KEY=your_gemini_api_key
+```powershell
+.\venv\Scripts\python.exe -m uvicorn api:app --host 127.0.0.1 --port 8000
 ```
 
-Never commit your actual API key.
+Or run the interactive CLI:
 
-### 6. Run the application
-
-```bash
-python main.py
+```powershell
+.\venv\Scripts\python.exe main.py
 ```
 
-## Future Improvements
+### 2. Frontend
 
-- Web-based user interface.
-- Support for multiple languages.
-- Improved transcript retrieval and evaluation.
-- Export summaries into PDF or text files.
-- User authentication and saved video libraries.
-- Deployment using cloud infrastructure.
+```powershell
+cd frontend
+npm install
+npm run dev
+```
 
-## Learning Outcomes
+### 3. Run with Docker
 
-This project provided practical experience with:
+Make sure Docker Desktop is running and `.env` is configured, then build and start both services:
 
-- Large Language Models (LLMs)
-- Retrieval-Augmented Generation (RAG)
-- Embeddings and vector databases
-- LangChain and LangGraph
-- Conversational AI
-- Workflow orchestration
-- Error handling and retry mechanisms
+```powershell
+docker compose up --build
+```
 
----
+- **Frontend UI:** `http://localhost:3000`
+- **Backend API & Docs:** `http://localhost:8000/docs`
+- Persistent data (`chroma_db`, `checkpoints.sqlite`, `app_state.sqlite`) is stored in the `you_short_data` Docker volume.
 
-**Note:** This project is developed as a hands-on learning project to understand and implement modern AI application development concepts.
+## Tests
+
+```powershell
+# Backend unit & integration tests (358 tests)
+.\venv\Scripts\python.exe -m unittest -v test_workflow.py
+
+# Frontend API client tests (57 tests)
+cd frontend
+npm test
+```

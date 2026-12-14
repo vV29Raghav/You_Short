@@ -1,12 +1,23 @@
 from urllib.parse import parse_qs, urlparse
 
-from youtube_transcript_api import NoTranscriptFound, YouTubeTranscriptApi
+from youtube_transcript_api import (
+    IpBlocked,
+    NoTranscriptFound,
+    RequestBlocked,
+    TranscriptsDisabled,
+    VideoUnavailable,
+    YouTubeTranscriptApi,
+    YouTubeTranscriptApiException,
+)
 
 
 def extract_video_id(url: str) -> str:
     """Extract the YouTube video ID from standard, short, embed, or live URLs."""
+    if not isinstance(url, str):
+        raise ValueError("Invalid YouTube URL")
+
     parsed_url = urlparse(url.strip())
-    hostname = parsed_url.hostname
+    hostname = (parsed_url.hostname or "").lower()
     video_id = None
 
     if hostname in {"youtu.be", "www.youtu.be"}:
@@ -19,6 +30,7 @@ def extract_video_id(url: str) -> str:
             if len(path_parts) >= 2:
                 video_id = path_parts[1]
 
+    video_id = video_id.strip() if isinstance(video_id, str) else ""
     if not video_id:
         raise ValueError("Invalid YouTube URL")
 
@@ -52,12 +64,27 @@ def get_transcript(
 ) -> list[dict]:
     """Fetch transcript snippets with start time, duration, and language fallback."""
     youtube = YouTubeTranscriptApi()
-    transcript_list = youtube.list(video_id)
-
     defaults = ["en-US", "en-GB", "hi"]
     preferred = list(dict.fromkeys([language_code, *(fallback_languages or defaults)]))
-    selected_transcript = _select_transcript(transcript_list, preferred)
-    transcript_data = selected_transcript.fetch()
+
+    try:
+        transcript_list = youtube.list(video_id)
+        selected_transcript = _select_transcript(transcript_list, preferred)
+        transcript_data = selected_transcript.fetch()
+    except TranscriptsDisabled as exc:
+        raise ValueError(
+            "Subtitles are disabled for this video, so it cannot be indexed."
+        ) from exc
+    except VideoUnavailable as exc:
+        raise ValueError("This YouTube video is unavailable or private.") from exc
+    except NoTranscriptFound as exc:
+        raise ValueError("No transcript is available for this video.") from exc
+    except (RequestBlocked, IpBlocked) as exc:
+        raise ValueError(
+            "YouTube temporarily blocked transcript requests. Please try again later."
+        ) from exc
+    except YouTubeTranscriptApiException as exc:
+        raise ValueError("Could not fetch a transcript for this video.") from exc
 
     transcript_chunks = [
         {
